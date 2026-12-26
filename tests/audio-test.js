@@ -40,6 +40,12 @@ async function unit() {
 
   console.log('Проект (store.js):');
   const S = await js('store.js');
+  const obs = { a: { audioStreams: [{ title: 'Mix' }, { title: 'Discord' }, {}] }, one: { audioStreams: [{ title: 'Core Media Audio' }] } };
+  const nameOf = (clips, extra) => { const tr = { clips, ...extra }; return L.audioTrackName({ media: obs, audioTracks: [tr] }, tr); };
+  const plain = nameOf([]);
+  ok(nameOf([{ mediaId: 'a', stream: 1 }, { mediaId: 'a', stream: 1 }]) === 'Discord' && nameOf([{ mediaId: 'a' }]) === 'Mix', 'имя дорожки — из названия потока');
+  ok(nameOf([{ mediaId: 'a', stream: 1 }], { name: 'Своё' }) === 'Своё', 'своё имя дорожки главнее');
+  ok(/1/.test(plain) && [[{ mediaId: 'a', stream: 2 }], [{ mediaId: 'one' }], [{ mediaId: 'a' }, { mediaId: 'a', stream: 1 }]].every((c) => nameOf(c) === plain), 'нет названия, один поток или разные — «Аудио N»');
   const p = S.normalizeProject({ audioLayout: { kind: '5.1' }, videoRoute: [0, 1], audioTracks: [{ id: 'a', clips: [], route: [2] }, { id: 'b', clips: [], route: [9] }, { id: 'c', clips: [{ id: 'x', mediaId: 'm', in: 0, out: 1, start: 0, channel: -1 }] }], media: {} });
   ok(p.audioLayout.kind === '5.1' && p.videoRoute === undefined, 'маршрут по умолчанию не хранится');
   ok(JSON.stringify(p.audioTracks[0].route) === '[2]' && p.audioTracks[1].route === undefined, 'маршрут дорожки чистится (неверный → по умолчанию, без поля)');

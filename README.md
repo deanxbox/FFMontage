@@ -242,7 +242,7 @@ window back.
 
 Menu ☰ → **Settings…** (`Ctrl+,`):
 
-- **General** — language (English / Russian), whether to reopen the last project on start.
+- **General** — language (English / Russian), start with an empty project (on by default) or reopen the last one.
 - **Keyboard shortcuts** — preset, your own shortcuts, search, conflicts, JSON export and import.
 - **Plugins** — install from a folder, a zip or GitHub; enable, permissions, remove.
 - **Audio plugins (VST3, CLAP)** — folders, scan, add a plugin.

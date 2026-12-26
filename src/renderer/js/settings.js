@@ -112,15 +112,15 @@ export const closeSettings = () => current && current.close();
 // --- Общие ---
 function renderGeneral(body) {
   const restore = h('input', { type: 'checkbox', id: 'set-restore' });
-  restore.checked = getSetting('restoreSession', true) !== false;
-  restore.addEventListener('change', () => setSettings({ restoreSession: restore.checked }).catch((e) => toast(errText(e), 'error')));
+  restore.checked = getSetting('restoreSession', false) !== true;
+  restore.addEventListener('change', () => setSettings({ restoreSession: !restore.checked }).catch((e) => toast(errText(e), 'error')));
   body.append(
     h('div', { class: 'set-row' },
       h('div', { class: 'set-label' }, h('b', {}, t('Язык интерфейса')), h('span', { class: 'muted small' }, t('Окно перезагрузится, открытый проект сохранится.'))),
       h('div', { class: 'row gap' }, ...LANGS.map((l) => h('button', {
         class: `chip${l.id === getLang() ? ' on' : ''}`, dataset: { lang: l.id }, onclick: () => switchLang(l.id),
       }, l.name)))),
-    h('label', { class: 'check-row' }, restore, t('При запуске открывать проект, с которым работали в прошлый раз')));
+    h('label', { class: 'check-row' }, restore, t('При запуске открывать пустой проект (прошлый — в меню ☰ → «Открыть прошлый проект»)')));
 
   // Экспериментальные функции (0.5.0): пока — панели в отдельных окнах (popout.js). По умолчанию выключены.
   const exp = h('input', { type: 'checkbox', id: 'set-experimental' });

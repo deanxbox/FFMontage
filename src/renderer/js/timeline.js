@@ -21,7 +21,7 @@ import { graphicBadge } from './graphicsUi.js';
 import { mapPoint } from './uidoc.js';
 import { subtitleRows, importSubtitles } from './subtitlesUi.js';
 import { getPref, setPref } from './prefs.js';
-import { routeOf, channelLabels, isDefaultRoute } from './audioLayout.js';
+import { routeOf, channelLabels, isDefaultRoute, streamTitle } from './audioLayout.js';
 import { trackMeterEl } from './meters.js';
 import { openRouting } from './routingDialog.js';
 
@@ -787,7 +787,7 @@ export class Timeline {
     const streams = streamCount(m);
     const badge = Number.isInteger(c.channel)
       ? h('span', { class: 'ci stream', title: t('Канал {n} файла (моно)', { n: c.channel + 1 }) }, `${streams > 1 ? `#${(c.stream || 0) + 1}·` : ''}${t('к{n}', { n: c.channel + 1 })}`)
-      : streams > 1 ? h('span', { class: 'ci stream', title: t('Звуковой поток файла') }, `#${(c.stream || 0) + 1}`) : null;
+      : streams > 1 ? h('span', { class: 'ci stream', title: t('Звуковой поток файла') }, [`#${(c.stream || 0) + 1}`, streamTitle(m, c.stream)].filter(Boolean).join(' ')) : null;
     el.append(this.clipLabel(c, m, badge));
     this.decorate(el, c, width, el.classList.contains('selected'));
     return el;

@@ -10,7 +10,7 @@ import { cleanText, TEXT_MAX } from './textModel.js';
 import { isGraphic, graphicOf, graphicKind, graphicFields, graphicData, graphicLength } from './graphicKinds.js';
 import { cleanBorder } from './border.js';
 import { cleanSubStyle } from './subtitles.js';
-import { cleanLayout, cleanRoute, isDefaultRoute, streamChannels, channelCount } from './audioLayout.js';
+import { cleanLayout, cleanRoute, isDefaultRoute, streamChannels, channelCount, audioTrackName } from './audioLayout.js';
 // Циклический импорт безопасен: editOps использует экспорты store.js только при вызове функций
 import { rippleShift, snapFrame } from './editOps.js';
 
@@ -1147,9 +1147,7 @@ class Store {
     if (trackId === MAIN_LANE) return this.project.videoName || t('Видео');
     const vi = this.videoTracks().findIndex((x) => x.id === trackId);
     if (vi >= 0) return this.videoTracks()[vi].name || t('Видео {n}', { n: vi + 2 });
-    const i = this.project.audioTracks.findIndex((x) => x.id === trackId);
-    const tk = this.project.audioTracks[i];
-    return (tk && tk.name) || t('Аудио {n}', { n: i + 1 });
+    return audioTrackName(this.project, this.project.audioTracks.find((x) => x.id === trackId));
   }
 
   // Переместить видеоклип к времени start (с размещением как при перетаскивании); laneId — на другую видеодорожку

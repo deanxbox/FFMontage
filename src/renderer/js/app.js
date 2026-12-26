@@ -57,6 +57,7 @@ function initTopbar() {
   const menu = h('div', { class: 'dropdown' },
     item(t('Новый проект'), 'project.new', newProject),
     item(t('Открыть проект…'), 'project.open', openProject),
+    h('button', { class: 'dd-item', id: 'menu-last', hidden: true, onclick: () => { menu.classList.remove('open'); reopenLast(); } }, t('Открыть прошлый проект')),
     item(t('Сохранить'), 'project.save', () => saveProject(false)),
     item(t('Сохранить как…'), 'project.saveAs', () => saveProject(true)),
     h('div', { class: 'dd-sep' }),
@@ -222,8 +223,7 @@ async function openProject() {
 }
 
 async function newProject() {
-  const hasContent = store.duration() > 0 || Object.keys(store.project.media).length;
-  if (hasContent && !(await confirmDialog(t('Новый проект?'), store.filePath && !store.dirty
+  if (hasContent() && !(await confirmDialog(t('Новый проект?'), store.filePath && !store.dirty
     ? t('Текущий проект сохранён, его можно будет открыть снова.')
     : t('Текущий проект не сохранён в файл и будет закрыт. Сохраните его ({key}), если он ещё нужен.', { key: keyHint('project.save') }), t('Создать'), t('Отмена'), !store.filePath || store.dirty))) return;
   store.load(emptyProject(), null);
@@ -233,19 +233,65 @@ async function newProject() {
 }
 
 const autosaveText = () => JSON.stringify({ filePath: store.filePath, dirty: store.dirty, data: store.serialize() });
-const autosave = debounce(() => { api.autosaveWrite(autosaveText()).catch(() => {}); }, 1200);
+const hasContent = () => store.duration() > 0 || Object.keys(store.project.media).length > 0;
+// Запуск с пустым проектом: прошлый лежит в файле автосохранения, пока в новом ничего нет (blank), и в памяти — для меню
+let lastSession = null;
+let blank = false;
+async function writeAutosave() {
+  if (blank) {
+    if (!hasContent()) return;
+    await keepUnsaved();
+    blank = false;
+  }
+  sessionStorage.setItem('ffm.session', 'live');
+  await api.autosaveWrite(autosaveText());
+}
+const autosave = debounce(() => { writeAutosave().catch((e) => console.warn('autosave', e)); }, 1200);
+
+// Прошлый проект не был сохранён в файл, а автосохранение сейчас займёт новый: копия — в папку проектов
+async function keepUnsaved() {
+  const a = JSON.parse(lastSession);
+  if (a.filePath && !a.dirty) return;
+  const { projectsDir, sep } = await api.info();
+  const stamp = String(JSON.parse(a.data).savedAt || Date.now()).replace(/[:.]/g, '-');
+  const path = await api.saveProject({ filePath: `${projectsDir}${sep}Recovered ${stamp}.ffproj`, text: a.data });
+  toast(t('Прошлый проект не был сохранён — копия: {path}', { path }), 'info', 9000);
+}
+
+async function openSession(raw) {
+  const a = JSON.parse(raw);
+  await loadFromText(a.data, a.filePath || null);
+  store.dirty = !!a.dirty;
+  updateTitle();
+}
+
+async function reopenLast() {
+  if (hasContent() && (store.dirty || !store.filePath) && !(await confirmDialog(t('Открыть другой проект?'), t('Несохранённые изменения текущего проекта будут потеряны (автосохранение тоже перезапишется).'), t('Открыть')))) return;
+  const was = blank;
+  try {
+    blank = false;
+    await openSession(lastSession);
+    lastSession = null;
+    $('#menu-last').hidden = true;
+  } catch (e) { blank = was; toast(t('Не удалось открыть проект: {e}', { e: errText(e) }), 'error', 5000); }
+}
 
 async function restoreAutosave() {
   try {
-    // После перезагрузки окна (смена языка) проект восстанавливаем всегда; при обычном запуске — по настройке
-    const reloaded = !!sessionStorage.getItem('ffm.reloadState');
-    if (!reloaded && getSetting('restoreSession', true) === false) return;
+    // Перезагрузка окна (смена языка, сбой WebView) и перезапуск самой программой (обновление, папки) продолжают
+    // работу; обычный запуск — по настройке
+    const session = sessionStorage.getItem('ffm.session');
+    const relaunched = !!(window.__FFM_BOOT && window.__FFM_BOOT.relaunched);
+    const resume = session ? session === 'live' : relaunched || getSetting('restoreSession', false) === true;
+    sessionStorage.setItem('ffm.session', 'live');
     const raw = await api.autosaveRead();
     if (!raw) return;
-    const a = JSON.parse(raw);
-    await loadFromText(a.data, a.filePath || null);
-    store.dirty = !!a.dirty;
-    updateTitle();
+    if (resume) { await openSession(raw); return; }
+    const last = JSON.parse(JSON.parse(raw).data).project;
+    if (!Object.keys(last.media || {}).length && !(last.videoClips || []).length) return;
+    lastSession = raw; blank = true;
+    sessionStorage.setItem('ffm.session', 'blank');
+    $('#menu-last').hidden = false;
   } catch (e) {
     console.warn('autosave restore failed', e);
   }
@@ -253,7 +299,7 @@ async function restoreAutosave() {
 
 // Перезагрузка окна (смена языка): проект — в автосохранение, вид и история отмен — в sessionStorage
 async function reloadUi() {
-  try { await api.autosaveWrite(autosaveText()); } catch (e) { console.warn('autosave before reload', e); }
+  try { await writeAutosave(); } catch (e) { console.warn('autosave before reload', e); }
   await flushPrefs().catch(() => {});
   const state = {
     time: store.time,
@@ -383,7 +429,7 @@ function initWindowDrop() {
 // Запуск
 // ---------------------------------------------------------------------------
 async function main() {
-  await initSettings({ reload: reloadUi, checkUpdates, showMcp: showMcpDialog, beforeRestart: () => api.autosaveWrite(autosaveText()) });
+  await initSettings({ reload: reloadUi, checkUpdates, showMcp: showMcpDialog, beforeRestart: writeAutosave });
   initTopbar();
   api.info().then((i) => { store.appVersion = i.version; }).catch(() => {});
   timeline = new Timeline($('#timeline'));

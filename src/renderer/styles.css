@@ -134,6 +134,7 @@ kbd {
   background: none; border: 0; padding: 8px 10px; border-radius: 7px; cursor: pointer; text-align: left;
 }
 .dd-item:hover { background: var(--panel-3); }
+.dd-item[hidden] { display: none; }
 .dd-sep { height: 1px; background: var(--line-2); margin: 5px 4px; }
 
 /* ---------- Кнопки ---------- */
@@ -287,6 +288,10 @@ kbd {
 .tl-head.audio-head { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; padding: 0 6px 0 10px; }
 .th-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .th-row .icon-btn.tiny { width: 22px; height: 22px; }
+/* Имена дорожек OBS (Minecraft, Microphone) должны помещаться целиком */
+.audio-head .th-ic { display: none; }
+.audio-head .th-row { gap: 4px; }
+.audio-head .th-row .icon-btn.tiny { width: 20px; }
 .th-solo { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--line-2); background: transparent; color: var(--text-3); font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; }
 .th-solo:hover { color: var(--text); border-color: var(--text-3); }
 .th-solo.on { background: #e6b422; border-color: #e6b422; color: #1a1a1a; }

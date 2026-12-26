@@ -11,6 +11,7 @@
 //
 // Внутри дорожка всегда стерео (громкость, эффекты, затухания — как раньше); раскладка проекта появляется только
 // на выходе дорожки: матрица «дорожка → каналы» (routeMatrix) и общий микс в N каналов.
+import { t } from './i18n.js';
 
 export const LAYOUTS = ['stereo', 'mono', '5.1', '7.1', 'multi'];
 export const MAX_CHANNELS = 16;
@@ -138,6 +139,18 @@ export function streamChannels(m, stream = 0) {
   const s = Array.isArray(m.audioStreams) ? m.audioStreams[stream] : null;
   const n = Number((s && s.channels) || m.channels || 2);
   return Number.isFinite(n) && n >= 1 ? Math.min(64, Math.round(n)) : 2;
+}
+/** Название звукового потока из файла (дорожки OBS: «Игра», «Микрофон»…). Один поток — без названия: там бывает имя кодировщика */
+export function streamTitle(m, stream = 0) {
+  const list = (m && m.audioStreams) || [];
+  return list.length > 1 ? String((list[stream] && list[stream].title) || '').trim() : '';
+}
+/** Имя аудиодорожки: своё, иначе общее название потоков её клипов, иначе «Аудио N» */
+export function audioTrackName(project, track) {
+  if (track && track.name) return String(track.name);
+  const titles = new Set(((track && track.clips) || []).map((c) => streamTitle(project.media && project.media[c.mediaId], c.stream)));
+  const [title] = titles;
+  return titles.size === 1 && title ? title : t('Аудио {n}', { n: project.audioTracks.indexOf(track) + 1 });
 }
 /** Звено графа: взять канал k потока и сделать из него двойное моно (стерео дорожки) */
 export const channelPick = (k) => `pan=stereo|c0=c${k}|c1=c${k}`;

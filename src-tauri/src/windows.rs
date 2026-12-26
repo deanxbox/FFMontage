@@ -28,6 +28,9 @@ pub fn boot_lang() -> (String, bool) {
     }
 }
 
+/// Программа перезапустила себя сама (обновление, новые папки): окно продолжает с открытого проекта
+pub static RELAUNCHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Скрипт до загрузки страницы: язык нужен модулям окна синхронно, ещё до первой строки интерфейса
 fn boot_script() -> String {
     let (lang, chosen) = boot_lang();
@@ -36,6 +39,7 @@ fn boot_script() -> String {
         "window.__FFM_BOOT = {};",
         serde_json::json!({
             "lang": lang, "langChosen": chosen, "systemLang": crate::i18n::system_lang(), "selftest": selftest,
+            "relaunched": RELAUNCHED.load(std::sync::atomic::Ordering::Relaxed),
         })
     )
 }

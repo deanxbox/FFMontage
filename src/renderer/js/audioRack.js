@@ -21,7 +21,7 @@ export function rackTarget() {
   if (!s) return null;
   if (s.kind === 'track') {
     const tk = store.project.audioTracks.find((x) => x.id === s.id);
-    return tk ? { kind: 'track', id: tk.id, owner: tk, name: tk.name || t('Аудио {n}', { n: store.project.audioTracks.indexOf(tk) + 1 }) } : null;
+    return tk ? { kind: 'track', id: tk.id, owner: tk, name: store.trackName(tk.id) } : null;
   }
   const f = s.kind === 'audio' ? store.findClip(s.id) : null;
   return f ? { kind: 'clip', id: f.clip.id, owner: f.clip, name: store.clipName(f.clip) } : null;

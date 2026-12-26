@@ -20,7 +20,7 @@ import { tfOf, isIdentity, contentAspect, blurFillOf, blurFillSigma } from './tr
 import { isGraphic, graphicOf } from './graphicKinds.js';
 import { ffPath } from './core/ffEscape.js';
 import { borderOf } from './border.js';
-import { layoutOf, ffLayout, routeOf, routePan, downmixPan, clipChannel, channelPick, channelLabels, outputMode } from './audioLayout.js';
+import { layoutOf, ffLayout, routeOf, routePan, downmixPan, clipChannel, channelPick, channelLabels, outputMode, audioTrackName } from './audioLayout.js';
 
 export const QUALITY = {
   // Значение CQ: меньше — лучше качество и больше файл
@@ -713,9 +713,8 @@ export function buildExport(project, settings) {
     mixTo(mix, MAIN);
     groups.forEach((g, i) => {
       const tr = g === 'video' ? null : (project.audioTracks || []).find((x) => x.id === g);
-      const n = (project.audioTracks || []).indexOf(tr) + 1;
       mixTo(parts.get(g), `[astem${i}]`);
-      stems.push({ label: `[astem${i}]`, title: tr ? String(tr.name || t('Аудио {n}', { n })) : t('Звук видео') });
+      stems.push({ label: `[astem${i}]`, title: tr ? audioTrackName(project, tr) : t('Звук видео') });
     });
   } else mixTo(audio, MAIN);
   // N моно-дорожек: общий микс делится по каналам

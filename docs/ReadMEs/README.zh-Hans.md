@@ -186,7 +186,7 @@ cd FFMontage
 
 菜单 ☰ → **Settings…**（设置，`Ctrl+,`）：
 
-- **General**（常规）——语言（英语 / 俄语），以及启动时是否重新打开上次的项目。
+- **General**（常规）——语言（英语 / 俄语），以及启动时打开空项目（默认）还是上次的项目。
 - **Keyboard shortcuts**（键盘快捷键）——预设、自定义快捷键、搜索、冲突、JSON 导出与导入。
 - **Plugins**（插件）——从文件夹、zip 或 GitHub 安装；启用、权限、移除。
 - **Audio plugins (VST3, CLAP)**（音频插件）——文件夹、扫描、添加插件。

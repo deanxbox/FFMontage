@@ -50,7 +50,7 @@ export function openRouting() {
     }, t('− канал')) : null;
     body.append(h('div', { class: 'row gap' }, h('span', { class: 'muted' }, t('Каналы проекта')), sel, addCh, delCh));
     // Матрица
-    const rows = [{ id: 'video', name: t('Звук видео'), track: null }, ...p.audioTracks.map((tr, i) => ({ id: tr.id, name: tr.name || t('Аудио {n}', { n: i + 1 }), track: tr }))];
+    const rows = [{ id: 'video', name: t('Звук видео'), track: null }, ...p.audioTracks.map((tr) => ({ id: tr.id, name: store.trackName(tr.id), track: tr }))];
     const grid = h('div', { class: 'route-grid', style: { gridTemplateColumns: `minmax(90px, 160px) repeat(${n}, minmax(30px, 1fr))` } });
     grid.append(h('span', {}), ...labels.map((l) => h('span', { class: 'rg-head' }, l)));
     for (const row of rows) {

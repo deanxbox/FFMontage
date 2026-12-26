@@ -59,6 +59,7 @@ fn main() {
 fn run() {
     if std::env::var_os("FFM_RELAUNCH").is_some() {
         std::env::remove_var("FFM_RELAUNCH");
+        windows::RELAUNCHED.store(true, std::sync::atomic::Ordering::Relaxed);
         std::thread::sleep(std::time::Duration::from_millis(1500));
     }
     update::cleanup_old();
