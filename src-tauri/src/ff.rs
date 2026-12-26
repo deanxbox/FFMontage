@@ -775,6 +775,13 @@ pub async fn proxy(info: &Value, on_progress: &(dyn Fn(f64) + Send + Sync), enc:
     Ok(file)
 }
 
+/// AAC до двух каналов целиком окно играет как есть — поток копируется без перекодирования
+fn can_copy_audio(i: &Info, stream: usize, channel: Option<usize>) -> bool {
+    channel.is_none()
+        && i.0["audioStreams"][stream]["codec"] == "aac"
+        && (1.0..=2.0).contains(&stream_channels(i, stream))
+}
+
 /// Звуковой поток N (N ≥ 1) отдельным файлом для предпросмотра: окно играет только первый поток файла.
 /// channel (0.5.1) — один канал потока моно-файлом (клип «разложен по каналам»; прокси сведён в стерео)
 pub async fn audio_stream(info: &Value, stream: usize, channel: Option<usize>) -> Res<PathBuf> {
@@ -797,17 +804,28 @@ pub async fn audio_stream(info: &Value, stream: usize, channel: Option<usize>) -
     let tmp = PathBuf::from(format!("{}.part.m4a", file.display()));
     let _part = crate::procs::part(&tmp);
     let bin = find();
-    let mut args = sv(&["-hide_banner", "-loglevel", "error", "-y", "-i"]);
-    args.push(s(&i.path()));
-    args.extend(sv(&["-map", &format!("0:a:{stream}"), "-vn", "-sn", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]));
+    let mut input = sv(&["-hide_banner", "-loglevel", "error", "-y", "-i"]);
+    input.push(s(&i.path()));
+    input.extend(sv(&["-map", &format!("0:a:{stream}"), "-vn", "-sn"]));
+    let mut output = sv(&["-movflags", "+faststart", "-f", "mp4"]);
+    output.push(s(&tmp));
+    let lim = Limits::for_media(i.f("duration"));
+    if can_copy_audio(&i, stream, channel) {
+        let copy = [input.clone(), sv(&["-c:a", "copy"]), output.clone()].concat();
+        if run_t(&bin.ffmpeg, &copy, lim).await.is_ok() {
+            std::fs::rename(&tmp, &file).map_err(|e| e.to_string())?;
+            return Ok(file);
+        }
+    }
+    let mut args = input;
+    args.extend(sv(&["-c:a", "aac", "-b:a", "192k", "-ar", "48000"]));
     if let Some(c) = channel {
         args.extend(["-af".to_string(), format!("pan=mono|c0=c{c}"), "-ac".into(), "1".into()]);
     } else if stream_channels(&i, stream) > 2.0 {
         args.extend(sv(&["-ac", "2"]));
     }
-    args.extend(sv(&["-movflags", "+faststart", "-f", "mp4"]));
-    args.push(s(&tmp));
-    run_t(&bin.ffmpeg, &args, Limits::for_media(i.f("duration"))).await?;
+    args.extend(output);
+    run_t(&bin.ffmpeg, &args, lim).await?;
     std::fs::rename(&tmp, &file).map_err(|e| e.to_string())?;
     Ok(file)
 }
@@ -1469,6 +1487,17 @@ mod tests {
         assert_eq!(first_bin(&c, Some(&path)).unwrap().dir.as_deref(), Some(decoy.as_path()));
         assert!(first_bin(&c, None).is_none());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn audio_copy_decision() {
+        let v = json!({ "audioStreams": [
+            { "codec": "aac", "channels": 2 }, { "codec": "aac", "channels": 6 }, { "codec": "opus", "channels": 2 }, { "codec": "aac", "channels": 1 }
+        ] });
+        let i = Info(&v);
+        assert!(can_copy_audio(&i, 0, None) && can_copy_audio(&i, 3, None));
+        assert!(!can_copy_audio(&i, 0, Some(1)));
+        assert!(!can_copy_audio(&i, 1, None) && !can_copy_audio(&i, 2, None) && !can_copy_audio(&i, 9, None));
     }
 
     #[test]

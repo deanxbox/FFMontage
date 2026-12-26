@@ -400,6 +400,7 @@ body.dragging-media .newtrack-lane .lane-hint, body.is-moving .newtrack-lane .la
 .clip {
   position: absolute; top: 0; bottom: 0; border-radius: 8px; overflow: hidden; cursor: grab;
   border: 1.5px solid rgba(255,255,255,.12); background: #26262f;
+  contain: layout paint style; /* курсор воспроизведения не перерисовывает волны всех клипов */
 }
 .clip:hover { border-color: rgba(255,255,255,.4); }
 .clip.selected { border: 2px solid #fff; box-shadow: 0 0 0 2px var(--accent); z-index: 2; }

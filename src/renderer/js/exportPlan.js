@@ -189,7 +189,8 @@ export function encoderArgs(codec, quality, fps) {
       return ['-c:v', 'hevc_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q), '-b:v', '0',
         '-spatial-aq', '1', '-temporal-aq', '1', '-rc-lookahead', '20', '-g', gop, '-tag:v', 'hvc1'];
     case 'h264_nvenc':
-      return ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q), '-b:v', '0',
+      // p4: почти вдвое быстрее p5 при том же размере и VMAF (замер на 1440p60)
+      return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-tune', 'hq', '-rc', 'vbr', '-cq', String(q), '-b:v', '0',
         '-spatial-aq', '1', '-temporal-aq', '1', '-rc-lookahead', '20', '-profile:v', 'high', '-g', gop];
     // Intel Quick Sync: ICQ — -global_quality без битрейта и без look_ahead
     case 'h264_qsv':
